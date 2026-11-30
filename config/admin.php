@@ -27,6 +27,7 @@ $polaTautan = 'regex:#^(/(?!/)|https?://|mailto:|tel:)#i';
 
 return [
     'menu' => [
+        'Dashboard' => ['dasbor' => 'Dashboard Ketua', 'dashboard-wakil-ketua' => 'Dashboard Wakil Ketua', 'dashboard-pendistribusian' => 'Dashboard Pendistribusian'],
         'Donasi'    => ['donasi' => 'Donasi Bantuan'],
         'Zakat'     => ['pembayaran' => 'Pembayaran', 'rekening' => 'Rekening', 'zakat' => 'Penjelasan Zakat', 'layanan' => 'Tunaikan Zakat (Beranda)'],
         'Pengumpulan' => ['pengumpulan' => 'Pengumpulan', 'perangkat-daerah' => 'Perangkat Daerah'],
@@ -41,7 +42,7 @@ return [
     // Menu yang hanya tampil (dan hanya bisa dibuka) oleh Administrator (user.level = 1)
     'khusus_administrator' => ['pengguna'],
     // Peran Kepala (user.level = 3): hanya Dasbor + menu berikut; alamat /admin lainnya ditolak (AuthAdmin)
-    'akses_kepala' => ['akun'],
+    'akses_kepala' => ['akun', 'dashboard-pendistribusian', 'dashboard-wakil-ketua'],
 
     'resource' => [
         'post' => [

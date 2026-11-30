@@ -112,6 +112,54 @@ final class Image
         return [$img, $info[2]];
     }
 
+    /**
+     * Gambar pratinjau tautan (Open Graph: WhatsApp, Facebook, X): JPEG 1200×630 (rasio 1,91:1, dipotong di tengah),
+     * < ±300 KB agar WhatsApp mau menampilkannya. Dibuat sekali di samping file asli ("{nama}-og.jpg") dan dibuat
+     * ulang bila file asli lebih baru. Gambar asli lebih kecil tidak diperbesar (lebar min. 300 px tetap valid).
+     *
+     * @return array{file: string, width: int, height: int}
+     */
+    public static function og(string $source): array
+    {
+        $target = dirname($source) . '/' . self::namaOg(basename($source));
+        if (is_file($target) && filemtime($target) >= filemtime($source) && ($ukuran = @getimagesize($target))) {
+            return ['file' => basename($target), 'width' => $ukuran[0], 'height' => $ukuran[1]];
+        }
+
+        [$img] = self::muat($source);
+        $w = imagesx($img);
+        $h = imagesy($img);
+        $rasio = 1200 / 630;
+        // Potongan tengah dengan rasio 1,91:1
+        [$cw, $ch] = $w / $h > $rasio ? [(int) round($h * $rasio), $h] : [$w, (int) round($w / $rasio)];
+        $tw = min(1200, $cw);
+        $th = (int) round($tw / $rasio);
+        $kanvas = imagecreatetruecolor($tw, $th);
+        imagefill($kanvas, 0, 0, (int) imagecolorallocate($kanvas, 255, 255, 255)); // PNG transparan → latar putih
+        imagealphablending($kanvas, true);
+        if (!imagecopyresampled($kanvas, $img, 0, 0, intdiv($w - $cw, 2), intdiv($h - $ch, 2), $tw, $th, $cw, $ch)) {
+            throw new RuntimeException('Gagal membuat gambar pratinjau');
+        }
+        imageinterlace($kanvas, true);
+        foreach ([80, 70, 60] as $mutu) {
+            if (!imagejpeg($kanvas, $target, $mutu)) {
+                throw new RuntimeException("Gagal menyimpan gambar: {$target}");
+            }
+            clearstatcache(true, $target);
+            if (filesize($target) <= 300 * 1024) {
+                break;
+            }
+        }
+
+        return ['file' => basename($target), 'width' => $tw, 'height' => $th];
+    }
+
+    /** "abc.png" → "abc-og.jpg" */
+    public static function namaOg(string $filename): string
+    {
+        return pathinfo($filename, PATHINFO_FILENAME) . '-og.jpg';
+    }
+
     /** "abc.jpg", 480 → "abc-480.webp" */
     public static function variant(string $filename, int $width): string
     {

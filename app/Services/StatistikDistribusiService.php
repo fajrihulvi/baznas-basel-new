@@ -30,8 +30,11 @@ final class StatistikDistribusiService
             'tren'      => self::tren($dari, $sampai, $periode['satuan']),
             'perPilar'  => self::perPilar($dari, $sampai),
             'perAsnaf'  => self::perKolom($dari, $sampai, 'asnaf', Distribusi::ASNAF, 'zakat'), // asnaf hanya bermakna untuk dana zakat
+            'penerimaPerAsnaf' => self::penerimaPerAsnaf($dari, $sampai),
             'perWilayah' => self::perKolom($dari, $sampai, 'kecamatan', Distribusi::KECAMATAN),
             'perSumber' => self::perKolom($dari, $sampai, 'sumber_dana', Distribusi::SUMBER),
+            'programAktif' => self::jumlahProgramAktif($dari, $sampai),
+            'kecamatanTerjangkau' => self::jumlahKecamatanTerjangkau($dari, $sampai),
             'terbaru'   => self::terbaru($dari, $sampai, 6),
         ];
     }
@@ -134,6 +137,40 @@ final class StatistikDistribusiService
             'label' => $b['nilai'] === null || $b['nilai'] === '' ? 'Tidak diisi' : ($label[$b['nilai']] ?? (string) $b['nilai']),
             'total' => (int) $b['total'], 'jumlah' => (int) $b['jumlah'],
         ], $baris);
+    }
+
+    /** Jumlah jiwa tercatat per asnaf dari penyaluran dana zakat. */
+    public static function penerimaPerAsnaf(DateTimeImmutable $dari, DateTimeImmutable $sampai): array
+    {
+        $baris = Database::fetchAll(
+            'SELECT asnaf AS nilai, COALESCE(SUM(penerima), 0) AS total, COUNT(*) AS jumlah FROM distribusi
+              WHERE sumber_dana = ? AND tgl >= ? AND tgl < ? GROUP BY asnaf ORDER BY total DESC',
+            ['zakat', ...Zakat::batas($dari, $sampai)]
+        );
+
+        return array_map(static fn (array $b): array => [
+            'label' => $b['nilai'] === null || $b['nilai'] === '' ? 'Tidak diisi' : (Distribusi::ASNAF[$b['nilai']] ?? (string) $b['nilai']),
+            'total' => (int) $b['total'], 'jumlah' => (int) $b['jumlah'],
+        ], $baris);
+    }
+
+    /** Jumlah sub-program yang memiliki penyaluran dalam rentang tanggal. */
+    private static function jumlahProgramAktif(DateTimeImmutable $dari, DateTimeImmutable $sampai): int
+    {
+        return (int) Database::fetchColumn(
+            'SELECT COUNT(DISTINCT id_sub_program) FROM distribusi WHERE tgl >= ? AND tgl < ?',
+            Zakat::batas($dari, $sampai)
+        );
+    }
+
+    /** Jumlah kecamatan resmi (di luar label lintas kecamatan) dengan penyaluran tercatat. */
+    private static function jumlahKecamatanTerjangkau(DateTimeImmutable $dari, DateTimeImmutable $sampai): int
+    {
+        return (int) Database::fetchColumn(
+            "SELECT COUNT(DISTINCT kecamatan) FROM distribusi
+              WHERE tgl >= ? AND tgl < ? AND kecamatan IS NOT NULL AND kecamatan <> '' AND kecamatan <> ?",
+            [...Zakat::batas($dari, $sampai), 'Lintas kecamatan']
+        );
     }
 
     /** @return list<array{id: int, tgl: string, nama_program: string, nominal: int, pilar: string, sub: string, penerima: ?int}> */

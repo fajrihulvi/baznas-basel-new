@@ -86,6 +86,19 @@ try {
     $det = req($jp, 'GET', "$base/donasi/$slug");
     $cek('detail: terkumpul Rp0 dari 0 donatur, target, nominal cepat 20rb–80rb, tanpa cookie', $det['kode'] === 200 && str_contains($det['body'], 'Rp0</strong> terkumpul dari <strong>0</strong> donatur')
         && str_contains($det['body'], 'Rp1.000.000') && str_contains($det['body'], 'value="20000"') && str_contains($det['body'], 'value="80000"') && !str_contains(strtolower($det['head']), 'set-cookie'));
+    // Pratinjau tautan (WhatsApp/Facebook/X): gambar JPEG 1,91:1 ≤ 300 KB + meta lengkap; tombol salin & pesan WA berisi progres
+    preg_match('#<meta property="og:image" content="([^"]+)"#', $det['body'], $og);
+    preg_match('#<meta property="og:image:width" content="(\d+)">\s*<meta property="og:image:height" content="(\d+)"#', $det['body'], $ukuranOg);
+    $fileOg = "$proyek/public/uploads/banner/" . basename($og[1] ?? 'x');
+    $gambarOg = req($jp, 'GET', $og[1] ?? "$base/x");
+    $cek('pratinjau: og:image JPEG khusus (-og.jpg) 1,91:1 ≤300 KB & bisa diunduh, type/width/height/alt', str_ends_with($og[1] ?? '', '-og.jpg') && is_file($fileOg)
+        && filesize($fileOg) <= 300 * 1024 && abs((int) ($ukuranOg[1] ?? 0) / max(1, (int) ($ukuranOg[2] ?? 0)) - 1.905) < 0.01 && $gambarOg['kode'] === 200
+        && str_contains($det['body'], '<meta property="og:image:type" content="image/jpeg">') && str_contains($det['body'], 'og:image:alt'), ($ukuranOg[1] ?? '?') . '×' . ($ukuranOg[2] ?? '?') . ' ' . (is_file($fileOg) ? round(filesize($fileOg) / 1024) . ' KB' : ''));
+    $cek('pratinjau: og:title, og:description berisi progres, og:url, twitter:card', str_contains($det['body'], '<meta property="og:title" content="Bantuan Uji Donasi Banjir')
+        && (bool) preg_match('#<meta property="og:description" content="Terkumpul Rp0 dari target Rp1\.000\.000#', $det['body']) && str_contains($det['body'], "<meta property=\"og:url\" content=\"$base/donasi/$slug\">")
+        && str_contains($det['body'], 'summary_large_image'));
+    $cek('bagikan: pesan WhatsApp berisi nama, progres & tautan; tombol salin tautan & bagikan lainnya', str_contains($det['body'], 'https://wa.me/?text=' . rawurlencode('*Bantuan Uji Donasi Banjir*'))
+        && str_contains($det['body'], rawurlencode("$base/donasi/$slug")) && str_contains($det['body'], "data-salin=\"$base/donasi/$slug\"") && str_contains($det['body'], 'data-bagikan-native'));
     $form = req($jp, 'GET', "$base/donasi/$slug/bayar?nominal=50.000");
     preg_match('#<form method="post".*?</form>#s', $form['body'], $isiForm);
     $cek('formulir: nominal terisi, rekening infaq saja, Hamba Allah, setuju, no-store', str_contains($form['body'], 'value="50.000"') && str_contains($form['body'], 'name="anonim"')

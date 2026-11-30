@@ -16,7 +16,7 @@ $flash = Session::getFlash('alert');
 $menu  = (array) config('admin.menu', []);
 if (Auth::kepala()) {
     // Kepala: hanya Dasbor (selalu tampil) + menu yang diizinkan
-    $izin = array_flip((array) config('admin.akses_kepala', []));
+    $izin = array_flip(['dasbor', ...(array) config('admin.akses_kepala', [])]);
     $menu = array_filter(array_map(static fn (array $item): array => array_intersect_key($item, $izin), $menu));
 } elseif (!Auth::administrator()) {
     // Operator: sembunyikan menu khusus Administrator (halamannya sendiri juga menolak dengan 403)

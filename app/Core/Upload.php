@@ -150,7 +150,7 @@ final class Upload
             return;
         }
         $dir = public_path('uploads/' . $folder . '/');
-        foreach ([$nama, ...array_map(static fn (int $w): string => Image::variant($nama, $w), Image::WIDTHS)] as $f) {
+        foreach ([$nama, Image::namaOg($nama), ...array_map(static fn (int $w): string => Image::variant($nama, $w), Image::WIDTHS)] as $f) {
             if (is_file($dir . $f)) {
                 unlink($dir . $f);
             }

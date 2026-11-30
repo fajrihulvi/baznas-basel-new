@@ -6,12 +6,14 @@ namespace App\Controllers\Site;
 
 use App\Controllers\Controller;
 use App\Core\HttpException;
+use App\Core\Image;
 use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Models\Donasi;
 use App\Services\DonasiService;
 use App\Services\SiteService;
+use RuntimeException;
 
 /** Program donasi: daftar → detail (pilih nominal) → formulir donatur → instruksi transfer & konfirmasi WhatsApp. */
 final class DonasiController extends Controller
@@ -25,9 +27,18 @@ final class DonasiController extends Controller
     {
         $p = $this->program($slug);
 
+        // Gambar pratinjau tautan (WhatsApp/Facebook/X): JPEG 1200×630 kecil; bila gagal dibuat, pakai gambar banner asli
+        try {
+            $og = Image::og(public_path('uploads/banner/' . basename($p['foto'])));
+            $og = ['url' => url('uploads/banner/' . rawurlencode($og['file'])), 'size' => [$og['width'], $og['height']]];
+        } catch (RuntimeException) {
+            $og = ['url' => url('uploads/banner/' . rawurlencode($p['foto'])), 'size' => null];
+        }
+
         return $this->view('site/donasi-detail', [
             'p'   => $p,
             'doa' => Donasi::doa($p['id'], 10),
+            'og'  => $og,
         ]);
     }
 

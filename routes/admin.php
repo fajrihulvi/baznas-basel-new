@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Controllers\Admin\AkunController;
 use App\Controllers\Admin\AuthController;
 use App\Controllers\Admin\DashboardController;
+use App\Controllers\Admin\DashboardPendistribusianController;
+use App\Controllers\Admin\DashboardWakilKetuaController;
 use App\Controllers\Admin\PembayaranController;
 use App\Controllers\Admin\PenggunaController;
 use App\Controllers\Admin\PengumpulanImporController;
@@ -23,6 +25,8 @@ $router->post('/admin/masuk', [AuthController::class, 'masuk']);
 
 $router->group('admin', [AuthAdmin::class], static function (Router $r): void {
     $r->get('/', [DashboardController::class, 'index']);
+    $r->get('/dashboard-wakil-ketua', [DashboardWakilKetuaController::class, 'index']);
+    $r->get('/dashboard-pendistribusian', [DashboardPendistribusianController::class, 'index']);
     $r->post('/keluar', [AuthController::class, 'keluar']);
 
     $r->get('/pembayaran', [PembayaranController::class, 'index']);

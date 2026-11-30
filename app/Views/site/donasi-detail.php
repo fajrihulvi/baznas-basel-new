@@ -6,16 +6,25 @@
  * @var App\Core\View $this
  * @var array       $p   DonasiService::program() satu baris
  * @var list<array> $doa nama (atau "Hamba Allah"), doa, waktu — donatur terverifikasi yang mengizinkan
+ * @var array{url: string, size: ?array} $og gambar pratinjau tautan (JPEG 1200×630, Image::og)
  */
 
 use App\Services\DonasiService;
 
 $namaSitus = setting('site_name', 'BAZNAS Kabupaten Bangka Selatan');
+// Teks pratinjau & pesan bagikan: progres donasi + ajakan (dibaca di kartu pratinjau WhatsApp/Facebook)
+$progres = 'Terkumpul ' . format_rupiah($p['terkumpul']) . ' dari target ' . format_rupiah($p['target'])
+    . ($p['status'] === 'berjalan' ? ' · ' . DonasiService::keteranganWaktu($p) : '') . '.';
 $this->layout('site', [
     'title'       => $p['nama'],
-    'description' => ringkas($p['nama'] . ' — ' . ($p['deskripsi'] ? strip_tags($p['deskripsi']) : 'program donasi ' . $namaSitus . '.')),
-    'image'       => url('uploads/banner/' . rawurlencode($p['foto'])),
+    'description' => ringkas($progres . ' ' . ($p['deskripsi'] ? strip_tags($p['deskripsi']) : 'Yuk ikut berdonasi bersama ' . $namaSitus . '.')),
+    'image'       => $og['url'],
+    'imageSize'   => $og['size'],
+    'imageAlt'    => $p['judul'],
+    'type'        => 'article',
 ]);
+$teksWa = '*' . $p['nama'] . "*\n" . $progres . "\n"
+    . ($p['status'] === 'berjalan' ? 'Yuk ikut berdonasi melalui ' . $namaSitus . ':' : 'Program donasi ' . $namaSitus . ':');
 $berjalan = $p['status'] === 'berjalan';
 $rp = static fn (int $n): string => number_format($n, 0, ',', '.');
 ?>
@@ -94,7 +103,11 @@ $rp = static fn (int $n): string => number_format($n, 0, ',', '.');
         </section>
         <?php endif ?>
 
-        <?= $this->insert('components/bagikan', ['tautan' => url('donasi/' . $p['slug']), 'teks' => $p['nama'] . ' — ' . $namaSitus, 'id' => 'bagikan-donasi']) ?>
+        <section class="mt-8 rounded-2xl border border-gray-200 bg-white p-4 sm:p-5" aria-label="Bagikan program donasi">
+            <p class="text-center font-semibold text-ink">Ajak keluarga &amp; teman ikut berdonasi</p>
+            <?= $this->insert('components/bagikan', ['tautan' => url('donasi/' . $p['slug']), 'teks' => $p['nama'] . ' — ' . $namaSitus,
+                'teksWa' => $teksWa, 'id' => 'bagikan-donasi', 'salin' => true]) ?>
+        </section>
     </div>
 </div>
 

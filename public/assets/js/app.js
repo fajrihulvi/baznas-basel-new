@@ -127,3 +127,12 @@ document.querySelectorAll('button[data-salin]').forEach((btn) => {
     }
   });
 });
+
+// --- Bagikan lewat menu berbagi bawaan perangkat (HP) ([data-bagikan-native]) -------------
+document.querySelectorAll('button[data-bagikan-native]').forEach((btn) => {
+  if (!navigator.share) return; // tanpa Web Share API tombol tetap tersembunyi (tombol media sosial tetap ada)
+  btn.hidden = false;
+  btn.addEventListener('click', () => {
+    navigator.share({ title: btn.dataset.judul, text: btn.dataset.teks, url: btn.dataset.url }).catch(() => {});
+  });
+});
